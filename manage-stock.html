@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kelola Stok - Aplikasi Kasir</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="assets/css/app.css">
+    <style>
+        /* Content */
+        .content{background:var(--card);padding:22px;border-radius:12px;box-shadow:0 12px 40px rgba(37,42,81,0.06)}
+        .content-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+        .content-header h2{font-size:18px;color:#26314a;margin:0}
+        .add-btn{padding:10px 14px;border-radius:10px;border:none;background:linear-gradient(90deg,var(--primary-1),var(--primary-2));color:#fff;font-weight:700;display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+
+        .search-filter{display:flex;gap:12px;margin-bottom:18px}
+        .search-filter .search-box{flex:1}
+        .search-box input{width:100%;padding:10px 40px 10px 14px;border-radius:10px;border:1px solid #eef0f6;background:#fbfbff}
+        .search-box i{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--muted)}
+
+        /* Table */
+        table{width:100%;border-collapse:collapse;background:transparent}
+        thead{background:transparent}
+        th{padding:12px 10px;text-align:left;font-weight:700;color:#4b5576}
+        tbody tr{border-bottom:1px solid #eef2ff;background:#fff}
+        tbody tr:hover{background:#fbfdff}
+        td{padding:12px 10px;vertical-align:middle}
+
+        .action-btns{display:flex;gap:8px}
+        .btn-edit{background:#fff7e6;border:1px solid #ffecb8;padding:8px 12px;border-radius:8px;color:#7a5b00;font-weight:600;cursor:pointer}
+        .btn-delete{background:transparent;border:1px solid #ffdede;color:var(--danger);padding:8px 12px;border-radius:8px;cursor:pointer}
+
+        .stock-status{display:inline-block;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700}
+        .stock-status.high{background:#eaf6ee;color:#1e7a3a}
+        .stock-status.medium{background:#fff6e6;color:#8a6123}
+        .stock-status.low{background:#fff1f1;color:#9b2b2b}
+
+        /* Modal */
+        .modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+        .modal-header h3{margin:0;color:#26314a}
+        .close-btn{background:none;border:none;font-size:22px;color:#9aa3cf;cursor:pointer}
+
+        .form-group{margin-bottom:14px}
+        .form-group label{display:block;margin-bottom:8px;color:#333;font-weight:600}
+        .form-group input{width:100%;padding:10px;border-radius:8px;border:1px solid #eef0f6}
+
+        .modal-footer{display:flex;gap:10px;justify-content:flex-end;margin-top:8px}
+        .btn-cancel{background:#f1f3f6;border-radius:8px;padding:10px 14px;border:1px solid #e6e9f6;cursor:pointer}
+        .btn-submit{background:linear-gradient(90deg,var(--primary-1),var(--primary-2));color:#fff;border-radius:8px;padding:10px 14px;border:none;cursor:pointer}
+
+        @media(max-width:1000px){.content-header{flex-direction:column;align-items:flex-start;gap:12px}.search-filter{flex-direction:column}.action-btns{flex-wrap:wrap}}
+    </style>
+    <script src="assets/js/app.js" defer></script>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>
+                <i class="fas fa-boxes"></i>
+                Kelola Stok Produk
+            </h1>
+            <div class="nav-menu">
+                <a href="dashboard.html" class="nav-btn">
+                    <i class="fas fa-chart-line"></i>
+                    Dashboard
+                </a>
+                <a href="index.html" class="nav-btn">
+                    <i class="fas fa-shopping-cart"></i>
+                    Kasir
+                </a>
+                <a href="manage-stock.html" class="nav-btn active">
+                    <i class="fas fa-boxes"></i>
+                    Stok
+                </a>
+                <a href="customer.html" class="nav-btn">
+                    <i class="fas fa-users"></i>
+                    Pelanggan
+                </a>
+                <a href="report.html" class="nav-btn">
+                    <i class="fas fa-file-alt"></i>
+                    Laporan
+                </a>
+                <a href="#" id="logoutBtn" class="nav-btn" title="Keluar">
+                    <i class="fas fa-sign-out-alt"></i>
+                    Keluar
+                </a>
+            </div>
+        </div>
+
+        <!-- Content -->
+        <div class="content">
+            <div class="content-header">
+                <h2><i class="fas fa-box"></i> Manajemen Produk</h2>
+                <button class="add-btn" onclick="openModal()">
+                    <i class="fas fa-plus"></i>
+                    Tambah Produk
+                </button>
+            </div>
+
+            <div class="search-filter">
+                <div class="search-box">
+                    <input type="text" id="searchInput" placeholder="Cari nama produk...">
+                    <i class="fas fa-search"></i>
+                </div>
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Nama Produk</th>
+                        <th>Harga</th>
+                        <th>Stok</th>
+                        <th>Status</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="productTable">
+                    <!-- Data will be loaded here -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Modal -->
+    <div class="modal" id="productModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">Tambah Produk Baru</h3>
+                <button class="close-btn" onclick="closeModal()">×</button>
+            </div>
+            <form id="productForm">
+                <input type="hidden" id="productId">
+                <div class="form-group">
+                    <label>Nama Produk</label>
+                    <input type="text" id="productName" required>
+                </div>
+                <div class="form-group">
+                    <label>Harga (Rp)</label>
+                    <input type="number" id="productPrice" required min="0">
+                </div>
+                <div class="form-group">
+                    <label>Stok</label>
+                    <input type="number" id="productStock" required min="0">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-cancel" onclick="closeModal()">Batal</button>
+                    <button type="submit" class="btn-submit">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Notification -->
+    <div class="notification" id="notification">
+        <i class="fas fa-check-circle"></i>
+        <span id="notificationText"></span>
+    </div>
+
+    <script>
+        let products = [];
+        let editMode = false;
+
+        // Load Products
+        async function loadProducts() {
+            try {
+                const response = await fetch('api/produk.php');
+                products = await response.json();
+                renderTable();
+            } catch (error) {
+                console.error('Error:', error);
+                showNotification('Gagal memuat data produk', 'error');
+            }
+        }
+
+        // Render Table
+        function renderTable(filter = '') {
+            const tbody = document.getElementById('productTable');
+            const filtered = products.filter(p => 
+                p.NamaProduk.toLowerCase().includes(filter.toLowerCase())
+            );
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 40px; color: #999;">Tidak ada data produk</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(product => {
+                let stockStatus = 'high';
+                let stockText = 'Aman';
+                
+                if (product.Stok === 0) {
+                    stockStatus = 'low';
+                    stockText = 'Habis';
+                } else if (product.Stok < 10) {
+                    stockStatus = 'medium';
+                    stockText = 'Rendah';
+                }
+
+                return `
+                    <tr>
+                        <td style="width:45%;"><strong>${product.NamaProduk}</strong></td>
+                        <td style="width:18%;">Rp ${formatNumber(product.Harga)}</td>
+                        <td style="width:12%;">${product.Stok} unit</td>
+                        <td style="width:15%;"><span class="stock-status ${stockStatus}">${stockText}</span></td>
+                        <td style="width:10%;">
+                            <div class="action-btns">
+                                <button class="btn-edit" onclick="editProduct(${product.ProdukID})">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button class="btn-delete" onclick="deleteProduct(${product.ProdukID})">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // Modal Functions
+        function openModal() {
+            editMode = false;
+            document.getElementById('modalTitle').textContent = 'Tambah Produk Baru';
+            document.getElementById('productForm').reset();
+            document.getElementById('productId').value = '';
+            document.getElementById('productModal').classList.add('show');
+        }
+
+        function closeModal() {
+            document.getElementById('productModal').classList.remove('show');
+        }
+
+        function editProduct(id) {
+            editMode = true;
+            const product = products.find(p => p.ProdukID === id);
+            
+            document.getElementById('modalTitle').textContent = 'Edit Produk';
+            document.getElementById('productId').value = product.ProdukID;
+            document.getElementById('productName').value = product.NamaProduk;
+            document.getElementById('productPrice').value = product.Harga;
+            document.getElementById('productStock').value = product.Stok;
+            document.getElementById('productModal').classList.add('show');
+        }
+
+        // CRUD Operations
+        document.getElementById('productForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const data = {
+                ProdukID: document.getElementById('productId').value,
+                NamaProduk: document.getElementById('productName').value,
+                Harga: parseFloat(document.getElementById('productPrice').value),
+                Stok: parseInt(document.getElementById('productStock').value)
+            };
+
+            try {
+                const url = 'api/produk.php';
+                const method = editMode ? 'PUT' : 'POST';
+
+                const response = await fetch(url, {
+                    method: method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showNotification(editMode ? 'Produk berhasil diupdate' : 'Produk berhasil ditambahkan', 'success');
+                    closeModal();
+                    loadProducts();
+                } else {
+                    showNotification('Operasi gagal', 'error');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showNotification('Terjadi kesalahan', 'error');
+            }
+        });
+
+        async function deleteProduct(id) {
+            if (!confirm('Yakin ingin menghapus produk ini?')) return;
+
+            try {
+                const response = await fetch('api/produk.php', {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ProdukID: id })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showNotification('Produk berhasil dihapus', 'success');
+                    loadProducts();
+                } else {
+                    showNotification('Gagal menghapus produk', 'error');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showNotification('Terjadi kesalahan', 'error');
+            }
+        }
+
+        // Helpers
+        function formatNumber(num) {
+            return new Intl.NumberFormat('id-ID').format(num);
+        }
+
+        function showNotification(message, type = 'success') {
+            const notification = document.getElementById('notification');
+            const text = document.getElementById('notificationText');
+            
+            text.textContent = message;
+            notification.className = `notification ${type} show`;
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+
+        // Event Listeners
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            renderTable(e.target.value);
+        });
+
+        // Initialize
+        loadProducts();
+    </script>
+</body>
+</html>

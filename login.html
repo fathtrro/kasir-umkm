@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Login - Aplikasi Kasir</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body{font-family:'Poppins',system-ui,Arial;background:linear-gradient(180deg,#eef2ff 0%,#f8fbff 100%);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+        .card{background:#fff;padding:28px;border-radius:12px;max-width:420px;width:100%;box-shadow:0 20px 60px rgba(24,28,64,0.08)}
+        h1{margin:0 0 12px 0;color:#26314a;font-size:20px}
+        p.sub{margin:0 0 18px 0;color:#7b7f88}
+        .form-group{margin-bottom:12px}
+        .form-group label{display:block;margin-bottom:6px;color:#333;font-weight:600}
+        .form-group input{width:100%;padding:10px 12px;border-radius:8px;border:1px solid #eef0f6}
+        .btn{width:100%;padding:10px;border:none;border-radius:10px;background:linear-gradient(90deg,#5b6ef8,#7b5ef0);color:#fff;font-weight:800}
+        .note{margin-top:12px;text-align:center;color:#7b7f88;font-size:13px}
+        .error{color:#c82333;margin-bottom:8px}
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1><i class="fas fa-cash-register"></i> Masuk ke Aplikasi Kasir</h1>
+        <p class="sub">Masukkan username dan password Anda</p>
+
+        <div id="error" class="error" style="display:none"></div>
+
+        <div class="form-group">
+            <label>Username</label>
+            <input type="text" id="username" autocomplete="username">
+        </div>
+        <div class="form-group">
+            <label>Password</label>
+            <input type="password" id="password" autocomplete="current-password">
+        </div>
+        <button class="btn" id="loginBtn">Masuk</button>
+
+        <p class="note">Gunakan akun default <strong>admin / admin</strong> jika belum ada user.</p>
+    </div>
+
+    <script>
+        const errEl = document.getElementById('error');
+        document.getElementById('loginBtn').addEventListener('click', async () => {
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+            errEl.style.display = 'none';
+
+            if (!username || !password) {
+                errEl.textContent = 'Username dan password diperlukan'; errEl.style.display='block'; return;
+            }
+
+            try {
+                const res = await fetch('api/auth.php', {
+                    method: 'POST',
+                    headers: {'Content-Type':'application/json'},
+                    body: JSON.stringify({username, password})
+                       , credentials: 'same-origin'
+                });
+
+                const data = await res.json();
+                if (res.ok && data.success) {
+                       // Simpan data user ke localStorage
+                       if (data.user) {
+                           localStorage.setItem('appUser', JSON.stringify(data.user));
+                       }
+                    // Redirect ke halaman utama
+                    window.location.href = 'index.html';
+                } else {
+                    errEl.textContent = data.error || 'Gagal login'; errEl.style.display='block';
+                }
+            } catch (e) {
+                errEl.textContent = 'Terjadi kesalahan jaringan'; errEl.style.display='block';
+            }
+        });
+    </script>
+</body>
+</html>

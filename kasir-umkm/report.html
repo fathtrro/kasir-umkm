@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laporan Penjualan - Aplikasi Kasir</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="assets/css/app.css">
+    <style>
+        /* Filter Section */
+        .filter-section{background:var(--card);padding:18px;border-radius:12px;box-shadow:0 12px 36px rgba(37,42,81,0.06);margin-bottom:20px}
+        .filter-section h3{margin:0 0 12px 0;color:#26314a;font-size:16px}
+        .filter-section h3 i{color:var(--primary-1)}
+        .filter-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:end}
+        .filter-group label{color:#333;font-size:13px;font-weight:600}
+        .filter-group input,.filter-group select{width:100%;padding:10px;border-radius:8px;border:1px solid #eef0f6;background:#fbfbff}
+        .filter-btn{padding:10px 14px;border-radius:10px;border:none;background:linear-gradient(90deg,var(--primary-1),var(--primary-2));color:#fff;font-weight:700;display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+
+        /* Summary Cards */
+        .summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-bottom:18px}
+        .summary-card{background:var(--card);padding:14px;border-radius:12px;box-shadow:0 12px 36px rgba(37,42,81,0.06)}
+        .summary-card h4{margin:0;font-size:12px;color:#7b7f88;text-transform:uppercase}
+        .summary-card .value{font-size:18px;font-weight:800;color:#26314a;margin-top:8px}
+        .summary-card .label{font-size:12px;color:#7b7f88}
+
+        /* Report Section */
+        .report-section{background:var(--card);padding:16px;border-radius:12px;box-shadow:0 12px 36px rgba(37,42,81,0.06)}
+        .section-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+        .section-header h3{margin:0;font-size:16px;color:#26314a}
+        .export-btns{display:flex;gap:8px}
+        .export-btn{padding:8px 12px;border-radius:8px;border:none;cursor:pointer;font-weight:700;display:inline-flex;align-items:center;gap:8px}
+        .export-btn.excel{background:#217346;color:#fff}
+        .export-btn.pdf{background:var(--danger);color:#fff}
+        .export-btn.print{background:linear-gradient(90deg,var(--primary-1),var(--primary-2));color:#fff}
+
+        .table-container{overflow-x:auto}
+        table{width:100%;border-collapse:collapse;background:transparent}
+        thead{background:transparent}
+        th{padding:10px 8px;text-align:left;font-weight:700;color:#4b5576}
+        tbody tr{border-bottom:1px solid #eef2ff;background:#fff}
+        tbody tr:hover{background:#fbfdff}
+        td{padding:10px 8px;vertical-align:middle}
+
+        .detail-btn{padding:8px;border-radius:8px;border:none;background:linear-gradient(90deg,var(--primary-1),var(--primary-2));color:#fff;font-weight:700;cursor:pointer}
+
+        /* Modal */
+        .modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #eef2ff}
+        .modal-header h3{margin:0;color:#26314a}
+        .close-btn{background:none;border:none;font-size:20px;color:#9aa3cf;cursor:pointer}
+
+        .detail-info h4{color:var(--primary-1);margin-bottom:8px}
+        .detail-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f6f8ff}
+
+        .detail-items table{margin-top:8px}
+        .detail-items thead{background:#fbfbff;color:#26314a}
+
+        .print-btn{width:100%;padding:10px;border-radius:10px;border:none;background:linear-gradient(90deg,var(--primary-1),var(--primary-2));color:#fff;font-weight:700;margin-top:12px;cursor:pointer}
+
+        @media print{body *{visibility:hidden}.modal-content,.modal-content *{visibility:visible}.modal-content{position:absolute;left:0;top:0;width:100%}.close-btn,.print-btn{display:none}}
+
+        @media(max-width:1000px){.filter-grid{grid-template-columns:1fr}.export-btns{flex-direction:column}}
+    </style>
+    <script src="assets/js/app.js" defer></script>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>
+                <i class="fas fa-file-alt"></i>
+                Laporan Penjualan
+            </h1>
+            <div class="nav-menu">
+                <a href="dashboard.html" class="nav-btn">
+                    <i class="fas fa-chart-line"></i>
+                    Dashboard
+                </a>
+                <a href="index.html" class="nav-btn">
+                    <i class="fas fa-shopping-cart"></i>
+                    Kasir
+                </a>
+                <a href="manage-stock.html" class="nav-btn">
+                    <i class="fas fa-boxes"></i>
+                    Stok
+                </a>
+                <a href="customer.html" class="nav-btn">
+                    <i class="fas fa-users"></i>
+                    Pelanggan
+                </a>
+                <a href="report.html" class="nav-btn active">
+                    <i class="fas fa-file-alt"></i>
+                    Laporan
+                </a>
+                <a href="#" id="logoutBtn" class="nav-btn" title="Keluar">
+                    <i class="fas fa-sign-out-alt"></i>
+                    Keluar
+                </a>
+            </div>
+        </div>
+
+        <!-- Filter Section -->
+        <div class="filter-section">
+            <h3><i class="fas fa-filter"></i> Filter Laporan</h3>
+            <div class="filter-grid">
+                <div class="filter-group">
+                    <label>Tanggal Mulai</label>
+                    <input type="date" id="startDate">
+                </div>
+                <div class="filter-group">
+                    <label>Tanggal Akhir</label>
+                    <input type="date" id="endDate">
+                </div>
+                <div class="filter-group">
+                    <label>Pelanggan</label>
+                    <select id="customerFilter">
+                        <option value="">Semua Pelanggan</option>
+                    </select>
+                </div>
+                <button class="filter-btn" onclick="applyFilter()">
+                    <i class="fas fa-search"></i>
+                    Tampilkan
+                </button>
+            </div>
+        </div>
+
+        <!-- Summary Cards -->
+        <div class="summary-grid">
+            <div class="summary-card">
+                <h4>Total Penjualan</h4>
+                <div class="value" id="totalRevenue">Rp 0</div>
+                <div class="label">Periode yang dipilih</div>
+            </div>
+            <div class="summary-card">
+                <h4>Jumlah Transaksi</h4>
+                <div class="value" id="totalTransactions">0</div>
+                <div class="label">Transaksi berhasil</div>
+            </div>
+            <div class="summary-card">
+                <h4>Rata-rata Transaksi</h4>
+                <div class="value" id="averageTransaction">Rp 0</div>
+                <div class="label">Per transaksi</div>
+            </div>
+        </div>
+
+        <!-- Report Table -->
+        <div class="report-section">
+            <div class="section-header">
+                <h3><i class="fas fa-table"></i> Detail Transaksi</h3>
+                <div class="export-btns">
+                    <button class="export-btn excel" onclick="exportToExcel()">
+                        <i class="fas fa-file-excel"></i>
+                        Excel
+                    </button>
+                    <button class="export-btn pdf" onclick="exportToPDF()">
+                        <i class="fas fa-file-pdf"></i>
+                        PDF
+                    </button>
+                    <button class="export-btn print" onclick="window.print()">
+                        <i class="fas fa-print"></i>
+                        Print
+                    </button>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table id="reportTable">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Tanggal</th>
+                            <th>Pelanggan</th>
+                            <th>Total</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="reportBody">
+                        <!-- Data will be loaded here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detail Modal -->
+    <div class="modal" id="detailModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Detail Transaksi</h3>
+                <button class="close-btn" onclick="closeModal()">×</button>
+            </div>
+
+            <div class="detail-info" id="detailInfo">
+                <!-- Transaction details will be loaded here -->
+            </div>
+
+            <button class="print-btn" onclick="printReceipt()">
+                <i class="fas fa-print"></i>
+                Cetak Struk
+            </button>
+        </div>
+    </div>
+
+    <script>
+        let allSales = [];
+        let filteredSales = [];
+
+        // Initialize
+        async function init() {
+            // Set default dates (last 30 days)
+            const today = new Date();
+            const thirtyDaysAgo = new Date();
+            thirtyDaysAgo.setDate(today.getDate() - 30);
+
+            document.getElementById('endDate').valueAsDate = today;
+            document.getElementById('startDate').valueAsDate = thirtyDaysAgo;
+
+            await loadCustomers();
+            await loadSales();
+            applyFilter();
+        }
+
+        // Load Customers for Filter
+        async function loadCustomers() {
+            try {
+                const response = await fetch('api/pelanggan.php');
+                const customers = await response.json();
+                
+                const select = document.getElementById('customerFilter');
+                customers.forEach(customer => {
+                    const option = document.createElement('option');
+                    option.value = customer.PelangganID;
+                    option.textContent = customer.NamaPelanggan;
+                    select.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Error loading customers:', error);
+            }
+        }
+
+        // Load All Sales
+        async function loadSales() {
+            try {
+                const response = await fetch('api/penjualan.php');
+                allSales = await response.json();
+            } catch (error) {
+                console.error('Error loading sales:', error);
+            }
+        }
+
+        // Apply Filter
+        function applyFilter() {
+            const startDate = document.getElementById('startDate').value;
+            const endDate = document.getElementById('endDate').value;
+            const customerId = document.getElementById('customerFilter').value;
+
+            filteredSales = allSales.filter(sale => {
+                const saleDate = sale.TanggalPenjualan;
+                
+                let matchDate = true;
+                if (startDate && endDate) {
+                    matchDate = saleDate >= startDate && saleDate <= endDate;
+                }
+
+                let matchCustomer = true;
+                if (customerId) {
+                    matchCustomer = sale.PelangganID == customerId;
+                }
+
+                return matchDate && matchCustomer;
+            });
+
+            updateSummary();
+            renderTable();
+        }
+
+        // Update Summary
+        function updateSummary() {
+            const total = filteredSales.reduce((sum, s) => sum + parseFloat(s.TotalHarga), 0);
+            const count = filteredSales.length;
+            const average = count > 0 ? total / count : 0;
+
+            document.getElementById('totalRevenue').textContent = 'Rp ' + formatNumber(total);
+            document.getElementById('totalTransactions').textContent = count;
+            document.getElementById('averageTransaction').textContent = 'Rp ' + formatNumber(average);
+        }
+
+        // Render Table
+        function renderTable() {
+            const tbody = document.getElementById('reportBody');
+            
+            if (filteredSales.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 40px; color: #999;">Tidak ada data untuk periode ini</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = filteredSales.map(sale => `
+                <tr>
+                    <td>#${sale.PenjualanID}</td>
+                    <td>${formatDate(sale.TanggalPenjualan)}</td>
+                    <td>${sale.NamaPelanggan || 'Guest'}</td>
+                    <td><strong>Rp ${formatNumber(sale.TotalHarga)}</strong></td>
+                    <td>
+                        <button class="detail-btn" onclick="showDetail(${sale.PenjualanID})">
+                            <i class="fas fa-eye"></i> Detail
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // Show Detail
+        async function showDetail(id) {
+            try {
+                const sale = allSales.find(s => s.PenjualanID === id);
+                const response = await fetch(`api/penjualan.php?id=${id}`);
+                const details = await response.json();
+
+                const detailInfo = document.getElementById('detailInfo');
+                detailInfo.innerHTML = `
+                    <h4>Informasi Transaksi</h4>
+                    <div class="detail-row">
+                        <strong>ID Transaksi:</strong>
+                        <span>#${sale.PenjualanID}</span>
+                    </div>
+                    <div class="detail-row">
+                        <strong>Tanggal:</strong>
+                        <span>${formatDate(sale.TanggalPenjualan)}</span>
+                    </div>
+                    <div class="detail-row">
+                        <strong>Pelanggan:</strong>
+                        <span>${sale.NamaPelanggan || 'Guest'}</span>
+                    </div>
+                    <div class="detail-row">
+                        <strong>Total:</strong>
+                        <span>Rp ${formatNumber(sale.TotalHarga)}</span>
+                    </div>
+
+                    <div class="detail-items">
+                        <h4>Item yang Dibeli</h4>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Produk</th>
+                                    <th>Qty</th>
+                                    <th>Harga</th>
+                                    <th>Subtotal</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${details.map(item => `
+                                    <tr>
+                                        <td>${item.NamaProduk}</td>
+                                        <td>${item.JumlahProduk}</td>
+                                        <td>Rp ${formatNumber(item.Harga)}</td>
+                                        <td>Rp ${formatNumber(item.Subtotal)}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+
+                document.getElementById('detailModal').classList.add('show');
+            } catch (error) {
+                console.error('Error loading detail:', error);
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('detailModal').classList.remove('show');
+        }
+
+        // Print Receipt
+        function printReceipt() {
+            window.print();
+        }
+
+        // Export Functions
+        function exportToExcel() {
+            let csv = 'ID,Tanggal,Pelanggan,Total\n';
+            filteredSales.forEach(sale => {
+                csv += `${sale.PenjualanID},${sale.TanggalPenjualan},${sale.NamaPelanggan || 'Guest'},${sale.TotalHarga}\n`;
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'laporan_penjualan.csv';
+            a.click();
+        }
+
+        function exportToPDF() {
+            alert('Fitur export PDF akan segera tersedia!');
+        }
+
+        // Helpers
+        function formatDate(dateStr) {
+            const date = new Date(dateStr);
+            return date.toLocaleDateString('id-ID', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+        }
+
+        function formatNumber(num) {
+            return new Intl.NumberFormat('id-ID').format(num);
+        }
+
+        // Initialize
+        init();
+    </script>
+</body>
+</html>

@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Kasir - Point of Sale</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="assets/css/app.css">
+    <style>
+        /* Index page specific styles */
+        .products-section{background:var(--card);padding:22px;border-radius:12px;box-shadow:0 12px 40px rgba(37,42,81,0.06)}
+        .products-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px;max-height:calc(100vh - 260px);overflow:auto;padding-right:8px}
+    </style>
+    <script src="assets/js/app.js" defer></script>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>
+                <i class="fas fa-cash-register"></i>
+                Aplikasi Kasir UMKM
+            </h1>
+            <div class="nav-menu">
+                <a href="dashboard.html" class="nav-btn">
+                    <i class="fas fa-chart-line"></i>
+                    Dashboard
+                </a>
+                <a href="index.html" class="nav-btn active">
+                    <i class="fas fa-shopping-cart"></i>
+                    Kasir
+                </a>
+                <a href="manage-stock.html" class="nav-btn">
+                    <i class="fas fa-boxes"></i>
+                    Stok
+                </a>
+                <a href="customer.html" class="nav-btn">
+                    <i class="fas fa-users"></i>
+                    Pelanggan
+                </a>
+                <a href="report.html" class="nav-btn">
+                    <i class="fas fa-file-alt"></i>
+                    Laporan
+                </a>
+                <a href="#" id="logoutBtn" class="nav-btn" title="Keluar">
+                    <i class="fas fa-sign-out-alt"></i>
+                    Keluar
+                </a>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Products Section -->
+            <div class="products-section">
+                <div class="section-header">
+                    <h2>Daftar Produk</h2>
+                    <div class="search-box">
+                        <input type="text" id="searchProduct" placeholder="Cari produk...">
+                        <i class="fas fa-search"></i>
+                    </div>
+                </div>
+                <div class="products-grid" id="productsGrid">
+                    <!-- Products will be loaded here -->
+                </div>
+            </div>
+
+            <!-- Cart Section -->
+            <div class="cart-section">
+                <div class="cart-header">
+                    <h2><i class="fas fa-shopping-basket"></i> Keranjang</h2>
+                    <select class="customer-select" id="customerSelect">
+                        <option value="">Pilih Pelanggan (Opsional)</option>
+                    </select>
+                </div>
+
+                <div class="cart-items" id="cartItems">
+                    <div class="cart-empty">
+                        <i class="fas fa-shopping-basket"></i>
+                        <p>Keranjang masih kosong</p>
+                    </div>
+                </div>
+
+                <div class="cart-summary">
+                    <div class="summary-row">
+                        <span>Subtotal:</span>
+                        <span id="subtotal">Rp 0</span>
+                    </div>
+                    <div class="summary-row total">
+                        <span>Total:</span>
+                        <span id="total">Rp 0</span>
+                    </div>
+                    <button class="checkout-btn" id="checkoutBtn" disabled>
+                        <i class="fas fa-check-circle"></i> Lanjutkan ke Pembayaran
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification -->
+    <div class="notification" id="notification">
+        <i class="fas fa-check-circle"></i>
+        <span id="notificationText"></span>
+    </div>
+
+    <!-- Payment Modal -->
+<div class="modal" id="paymentModal" 
+    style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; 
+    background:rgba(0,0,0,0.5); z-index:1000; align-items:center; justify-content:center;">
+    
+    <div class="modal-content" 
+         style="background:white; padding:25px; border-radius:15px; width:90%; max-width:380px;">
+
+        <h2 style="text-align:center; margin-bottom:15px; color:#667eea;">
+            Pembayaran
+        </h2>
+
+        <div style="margin-bottom:15px;">
+            <label>Total Belanja</label>
+            <input type="text" id="payTotal" readonly 
+                   style="width:100%; padding:10px; border:1px solid #ccc; border-radius:10px;">
+        </div>
+
+        <div style="margin-bottom:15px;">
+            <label>Uang Dibayar</label>
+            <input type="number" id="payCash" oninput="calculateChange()"
+                   style="width:100%; padding:10px; border:1px solid #ccc; border-radius:10px;">
+        </div>
+
+        <div style="margin-bottom:15px;">
+            <label>Keterangan</label>
+            <input type="text" id="payNote" readonly 
+                   style="width:100%; padding:10px; border:1px solid #ccc; border-radius:10px;">
+        </div>
+
+        <div style="display:flex; gap:10px; margin-top:10px;">
+            <button onclick="confirmPayment()" id="confirmPayBtn"
+                    style="flex:1; background:#28a745; padding:12px; border:none; border-radius:10px; color:white; cursor:pointer; font-weight:bold;"
+                    disabled>
+                Konfirmasi & Cetak Nota
+            </button>
+
+            <button onclick="closePayment()" 
+                    style="flex:1; background:#dc3545; padding:12px; border:none; border-radius:10px; color:white; cursor:pointer; font-weight:bold;">
+                Batal
+            </button>
+        </div>
+    </div>
+</div>
+
+
+    <!-- Receipt Modal -->
+    <div class="modal" id="receiptModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center;">
+        <div class="modal-content" id="receiptContent" style="background: white; padding: 30px; border-radius: 15px; width: 90%; max-width: 400px; box-shadow: 0 20px 60px rgba(0,0,0,0.3);">
+            <!-- Receipt will be generated here -->
+        </div>
+    </div>
+
+    <script>
+        // State Management
+        let products = [];
+        let customers = [];
+        let cart = [];
+        let lastTransactionId = null;
+
+        // Load Initial Data
+        async function loadProducts() {
+            try {
+                const response = await fetch('api/produk.php');
+                products = await response.json();
+                renderProducts();
+            } catch (error) {
+                console.error('Error loading products:', error);
+                showNotification('Gagal memuat produk', 'error');
+            }
+        }
+
+        async function loadCustomers() {
+            try {
+                const response = await fetch('api/pelanggan.php');
+                customers = await response.json();
+                renderCustomers();
+            } catch (error) {
+                console.error('Error loading customers:', error);
+            }
+        }
+
+        // Render Functions
+        function renderProducts(filter = '') {
+            const grid = document.getElementById('productsGrid');
+            const filtered = products.filter(p => 
+                p.NamaProduk.toLowerCase().includes(filter.toLowerCase())
+            );
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '<p style="text-align: center; color: #999; padding: 40px;">Produk tidak ditemukan</p>';
+                return;
+            }
+
+            grid.innerHTML = filtered.map(product => {
+                let stockClass = 'available';
+                let stockText = `Stok: ${product.Stok}`;
+                
+                if (product.Stok === 0) {
+                    stockClass = 'empty';
+                    stockText = 'Habis';
+                } else if (product.Stok < 10) {
+                    stockClass = 'low';
+                }
+
+                return `
+                    <div class="product-card" onclick="addToCart(${product.ProdukID})" ${product.Stok === 0 ? 'style="opacity: 0.6; cursor: not-allowed;"' : ''}>
+                        <h3>${product.NamaProduk}</h3>
+                        <div class="product-price">Rp ${formatNumber(product.Harga)}</div>
+                        <div class="product-stock">
+                            <span class="stock-badge ${stockClass}">${stockText}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderCustomers() {
+            const select = document.getElementById('customerSelect');
+            select.innerHTML = '<option value="">Pilih Pelanggan (Opsional)</option>' +
+                customers.map(c => `<option value="${c.PelangganID}">${c.NamaPelanggan}</option>`).join('');
+        }
+
+        function renderCart() {
+            const cartContainer = document.getElementById('cartItems');
+            const checkoutBtn = document.getElementById('checkoutBtn');
+
+            if (cart.length === 0) {
+                cartContainer.innerHTML = `
+                    <div class="cart-empty">
+                        <i class="fas fa-shopping-basket"></i>
+                        <p>Keranjang masih kosong</p>
+                    </div>
+                `;
+                checkoutBtn.disabled = true;
+                updateSummary();
+                return;
+            }
+
+            checkoutBtn.disabled = false;
+            cartContainer.innerHTML = cart.map(item => `
+                <div class="cart-item">
+                    <div class="cart-item-info">
+                        <h4>${item.NamaProduk}</h4>
+                        <div class="cart-item-price">Rp ${formatNumber(item.Harga)} × ${item.qty}</div>
+                        <div style="color: #666; font-size: 13px; margin-top: 3px;">
+                            Subtotal: Rp ${formatNumber(item.Harga * item.qty)}
+                        </div>
+                    </div>
+                    <div class="cart-item-controls">
+                        <div class="qty-control">
+                            <button class="qty-btn" onclick="updateQuantity(${item.ProdukID}, -1)">
+                                <i class="fas fa-minus"></i>
+                            </button>
+                            <span class="qty-display">${item.qty}</span>
+                            <button class="qty-btn" onclick="updateQuantity(${item.ProdukID}, 1)">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                        </div>
+                        <button class="remove-btn" onclick="removeFromCart(${item.ProdukID})">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+
+            updateSummary();
+        }
+
+        function updateSummary() {
+            const total = cart.reduce((sum, item) => sum + (item.Harga * item.qty), 0);
+            document.getElementById('subtotal').textContent = 'Rp ' + formatNumber(total);
+            document.getElementById('total').textContent = 'Rp ' + formatNumber(total);
+        }
+
+        // Cart Functions
+        function addToCart(productId) {
+            const product = products.find(p => p.ProdukID === productId);
+            
+            if (!product || product.Stok === 0) {
+                showNotification('Produk tidak tersedia', 'error');
+                return;
+            }
+
+            const existingItem = cart.find(item => item.ProdukID === productId);
+            
+            if (existingItem) {
+                if (existingItem.qty < product.Stok) {
+                    existingItem.qty++;
+                    showNotification('Jumlah produk ditambah', 'success');
+                } else {
+                    showNotification('Stok tidak mencukupi', 'error');
+                    return;
+                }
+            } else {
+                cart.push({
+                    ProdukID: product.ProdukID,
+                    NamaProduk: product.NamaProduk,
+                    Harga: parseFloat(product.Harga),
+                    Stok: product.Stok,
+                    qty: 1
+                });
+                showNotification('Produk ditambahkan ke keranjang', 'success');
+            }
+
+            renderCart();
+        }
+
+        function updateQuantity(productId, change) {
+            const item = cart.find(i => i.ProdukID === productId);
+            if (!item) return;
+
+            const newQty = item.qty + change;
+
+            if (newQty <= 0) {
+                removeFromCart(productId);
+                return;
+            }
+
+            if (newQty > item.Stok) {
+                showNotification('Stok tidak mencukupi', 'error');
+                return;
+            }
+
+            item.qty = newQty;
+            renderCart();
+        }
+
+        function removeFromCart(productId) {
+            cart = cart.filter(item => item.ProdukID !== productId);
+            renderCart();
+            showNotification('Produk dihapus dari keranjang', 'success');
+        }
+
+        // Checkout
+        async function checkout() {
+            if (cart.length === 0) return;
+
+            const total = cart.reduce((sum, item) => sum + (item.Harga * item.qty), 0);
+            const customerId = document.getElementById('customerSelect').value;
+
+            const data = {
+                TotalHarga: total,
+                PelangganID: customerId || null,
+                items: cart.map(item => ({
+                    ProdukID: item.ProdukID,
+                    JumlahProduk: item.qty,
+                    Subtotal: item.Harga * item.qty
+                }))
+            };
+
+            try {
+                const response = await fetch('api/transaksi.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    lastTransactionId = result.penjualanID;
+                    showNotification('Transaksi berhasil!', 'success');
+                    
+                    // Show receipt
+                    showReceipt(result.penjualanID, customerId, total);
+                    
+                    cart = [];
+                    renderCart();
+                    loadProducts(); // Reload to update stock
+                    document.getElementById('customerSelect').value = '';
+                } else {
+                    showNotification('Transaksi gagal: ' + result.error, 'error');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showNotification('Terjadi kesalahan saat checkout', 'error');
+            }
+        }
+
+        // Show Receipt
+        function showReceipt(transactionId, customerId, total) {
+            const customer = customers.find(c => c.PelangganID == customerId);
+            const customerName = customer ? customer.NamaPelanggan : 'Guest';
+            const now = new Date();
+
+            const receiptHTML = `
+                <div style="text-align: center; margin-bottom: 20px;">
+                    <h2 style="color: #667eea; margin: 0;">TOKO UMKM</h2>
+                    <p style="margin: 5px 0; font-size: 12px;">Jl. Contoh No. 123, Jakarta</p>
+                    <p style="margin: 5px 0; font-size: 12px;">Telp: 021-12345678</p>
+                </div>
+                
+                <div style="border-top: 2px dashed #333; border-bottom: 2px dashed #333; padding: 10px 0; margin: 15px 0;">
+                    <div style="display: flex; justify-content: space-between; font-size: 13px; margin: 5px 0;">
+                        <span>No. Transaksi:</span>
+                        <strong>#${transactionId}</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; font-size: 13px; margin: 5px 0;">
+                        <span>Tanggal:</span>
+                        <span>${now.toLocaleDateString('id-ID')}</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; font-size: 13px; margin: 5px 0;">
+                        <span>Waktu:</span>
+                        <span>${now.toLocaleTimeString('id-ID')}</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; font-size: 13px; margin: 5px 0;">
+                        <span>Pelanggan:</span>
+                        <span>${customerName}</span>
+                    </div>
+                </div>
+
+                <div style="margin: 15px 0;">
+                    <table style="width: 100%; font-size: 13px;">
+                        <thead>
+                            <tr style="border-bottom: 1px solid #ddd;">
+                                <th style="text-align: left; padding: 5px;">Item</th>
+                                <th style="text-align: center; padding: 5px;">Qty</th>
+                                <th style="text-align: right; padding: 5px;">Harga</th>
+                                <th style="text-align: right; padding: 5px;">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${cart.map(item => `
+                                <tr>
+                                    <td style="padding: 5px;">${item.NamaProduk}</td>
+                                    <td style="text-align: center; padding: 5px;">${item.qty}</td>
+                                    <td style="text-align: right; padding: 5px;">${formatNumber(item.Harga)}</td>
+                                    <td style="text-align: right; padding: 5px;">${formatNumber(item.Harga * item.qty)}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div style="border-top: 2px dashed #333; padding-top: 10px; margin-top: 15px;">
+                    <div style="display: flex; justify-content: space-between; font-size: 18px; font-weight: bold; margin: 10px 0;">
+                        <span>TOTAL:</span>
+                        <span>Rp ${formatNumber(total)}</span>
+                    </div>
+                </div>
+
+                <div style="text-align: center; margin-top: 20px; font-size: 12px; color: #666;">
+                    <p>Terima kasih atas kunjungan Anda!</p>
+                    <p>Barang yang sudah dibeli tidak dapat ditukar/dikembalikan</p>
+                </div>
+
+                <div style="display: flex; gap: 10px; margin-top: 20px;">
+                    <button onclick="printReceipt()" style="flex: 1; padding: 12px; background: #667eea; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600;">
+                        <i class="fas fa-print"></i> Cetak
+                    </button>
+                    <button onclick="closeReceipt()" style="flex: 1; padding: 12px; background: #dc3545; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600;">
+                        <i class="fas fa-times"></i> Tutup
+                    </button>
+                </div>
+            `;
+
+            document.getElementById('receiptContent').innerHTML = receiptHTML;
+            document.getElementById('receiptModal').style.display = 'flex';
+        }
+
+        function printReceipt() {
+            const printContent = document.getElementById('receiptContent').cloneNode(true);
+            const buttons = printContent.querySelectorAll('button');
+            buttons.forEach(btn => btn.remove());
+
+            const html = `<!doctype html><html><head><meta charset="utf-8"><title>Struk Pembayaran</title>
+                <style>body{font-family:Courier, monospace;padding:10px} @media print{body{margin:0}}</style>
+                </head><body>${printContent.innerHTML}</body></html>`;
+
+            const printWindow = window.open('', '', 'width=400,height=600');
+            if (!printWindow) {
+                alert('Gagal membuka jendela cetak. Pastikan popup tidak diblokir oleh browser.');
+                return;
+            }
+
+            // write content and wait for load before printing
+            printWindow.document.open();
+            printWindow.document.write(html);
+            printWindow.document.close();
+
+            // Ensure we call print after the content is available
+            const tryPrint = () => {
+                try {
+                    printWindow.focus();
+                    if (printWindow.document.readyState === 'complete') {
+                        printWindow.print();
+                        // don't always close immediately on some browsers, give small delay
+                        setTimeout(() => { try { printWindow.close(); } catch (e) {} }, 500);
+                    } else {
+                        // wait for load
+                        printWindow.onload = function () { tryPrint(); };
+                        // as a backup, print after 800ms
+                        setTimeout(() => { try { printWindow.print(); printWindow.close(); } catch (e) {} }, 800);
+                    }
+                } catch (e) {
+                    console.error('Print failed:', e);
+                    alert('Cetak gagal. Periksa konsol untuk detail.');
+                }
+            };
+
+            // Start printing attempt
+            tryPrint();
+        }
+
+        function closeReceipt() {
+            document.getElementById('receiptModal').style.display = 'none';
+        }
+
+        // Helpers
+        function formatNumber(num) {
+            return new Intl.NumberFormat('id-ID').format(num);
+        }
+
+        function showNotification(message, type = 'success') {
+            const notification = document.getElementById('notification');
+            const text = document.getElementById('notificationText');
+            
+            text.textContent = message;
+            notification.className = `notification ${type} show`;
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+
+        function openPayment() {
+    const total = cart.reduce((sum, item) => sum + (item.Harga * item.qty), 0);
+    document.getElementById('payTotal').value = "Rp " + formatNumber(total);
+    document.getElementById('paymentModal').style.display = 'flex';
+
+    window.paymentTotal = total;
+}
+
+function closePayment() {
+    document.getElementById('paymentModal').style.display = 'none';
+    document.getElementById('payCash').value = '';
+    document.getElementById('payNote').value = '';
+    document.getElementById('confirmPayBtn').disabled = true;
+}
+
+function calculateChange() {
+    const cash = parseInt(document.getElementById('payCash').value) || 0;
+    const total = window.paymentTotal;
+
+    let note = '';
+    let confirmBtn = document.getElementById('confirmPayBtn');
+
+    if (cash < total) {
+        note = "Uang kurang Rp " + formatNumber(total - cash);
+        confirmBtn.disabled = true;
+    } else {
+        note = "Kembalian Rp " + formatNumber(cash - total);
+        confirmBtn.disabled = false;
+    }
+
+    document.getElementById('payNote').value = note;
+}
+
+function confirmPayment() {
+    closePayment();
+    checkout(); // lanjut transaksi + buka struk
+}
+
+
+        // Event Listeners
+        document.getElementById('searchProduct').addEventListener('input', (e) => {
+            renderProducts(e.target.value);
+        });
+
+        // document.getElementById('checkoutBtn').addEventListener('click', checkout);
+        document.getElementById('checkoutBtn').addEventListener('click', openPayment);
+
+        // Initialize
+        loadProducts();
+        loadCustomers();
+    </script>
+</body>
+</html>
